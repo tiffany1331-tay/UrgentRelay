@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UrgentRelay — Blood Donor Directory &amp; Emergency Alert</title>
+  <title>UrgentRelay — All-India Blood Donor Directory &amp; Emergency Alert</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <span class="pulse-dot" aria-hidden="true"></span>
       <div>
         <h1>UrgentRelay</h1>
-        <p>Instant Donor Lookup &amp; Emergency WhatsApp Dispatch</p>
+        <p>All-India Donor Lookup &amp; Instant Emergency WhatsApp Dispatch</p>
       </div>
     </div>
     <div class="quick-groups" id="quickGroupBar" aria-label="Quick blood group selector"></div>
@@ -49,8 +49,8 @@
           </div>
 
           <label class="field">
-            <span>Hospital &amp; Area</span>
-            <input id="hospitalArea" type="text" placeholder="e.g., Rajiv Gandhi Govt Hospital, Central" required />
+            <span>Hospital, City &amp; State</span>
+            <input id="hospitalArea" type="text" placeholder="e.g., Apollo Hospital, Chennai, Tamil Nadu" required />
           </label>
 
           <div class="row-2">
@@ -65,13 +65,13 @@
 
             <label class="field">
               <span>Attender Contact</span>
-              <input id="contactInfo" type="text" placeholder="e.g., Karthik — 98400 12345" required />
+              <input id="contactInfo" type="text" placeholder="e.g., Karthik — +91 98400 12345" required />
             </label>
           </div>
 
           <label class="field">
             <span>Extra Note (Optional)</span>
-            <input id="extraNote" type="text" placeholder="e.g., Ward 4 / Cross-match needed before travel" />
+            <input id="extraNote" type="text" placeholder="e.g., Ward 4 / Confirm with blood bank before travel" />
           </label>
 
           <div class="action-row">
@@ -111,13 +111,13 @@
 
           <div class="row-2">
             <label class="field">
-              <span>Phone Number</span>
+              <span>Phone Number (India)</span>
               <input id="donorPhone" type="tel" placeholder="e.g., 9840011223" required />
             </label>
 
             <label class="field">
-              <span>Area / Locality</span>
-              <input id="donorArea" type="text" placeholder="e.g., Adyar / Guindy" required />
+              <span>Area, City &amp; State</span>
+              <input id="donorArea" type="text" placeholder="e.g., Indiranagar, Bengaluru, Karnataka" required />
             </label>
           </div>
 
@@ -142,13 +142,23 @@
       <article class="panel donors-panel" aria-label="Matching donors list">
         <div class="panel-head">
           <div>
-            <h2>Matching Donors</h2>
-            <p class="sub-hint" id="donorFilterSummary">Showing compatible donors</p>
+            <h2>Matching Donors (All India)</h2>
+            <p class="sub-hint" id="donorFilterSummary">Showing compatible donors across India</p>
           </div>
-          <label class="match-toggle">
-            <input type="checkbox" id="exactOnlyToggle" />
-            <span>Exact group only</span>
-          </label>
+          <div class="filter-controls">
+            <input
+              id="areaFilterInput"
+              type="search"
+              class="filter-input"
+              placeholder="City, state or area (e.g., Delhi, Pune, CBE)"
+              aria-label="Filter donors by city, state, or area"
+            />
+            <label class="match-toggle">
+              <input type="checkbox" id="exactOnlyToggle" />
+              <span>Exact group only</span>
+            </label>
+            <button type="button" id="resetFilterBtn" class="ghost-btn">All Cities</button>
+          </div>
         </div>
 
         <div id="donorList" class="donor-list"></div>
