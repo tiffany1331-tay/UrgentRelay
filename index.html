@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrgentRelay — Blood Request Dispatch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="dispatch-bar">
+    <div class="brand-wrap">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <div>
+        <h1>UrgentRelay</h1>
+        <p>Emergency Blood Request &amp; Compatibility Dispatch</p>
+      </div>
+    </div>
+    <div class="quick-groups" id="quickGroupBar" aria-label="Quick blood group selector"></div>
+  </header>
+
+  <main class="board-grid">
+    <section class="panel composer-panel" aria-label="Request details">
+      <div class="panel-head">
+        <h2>Request Details</h2>
+        <button type="button" id="sampleBtn" class="ghost-btn">Load Sample</button>
+      </div>
+
+      <form id="relayForm" class="form-stack">
+        <div class="row-2">
+          <label class="field">
+            <span>Patient Blood Group</span>
+            <select id="bloodGroup">
+              <option value="O-">O-</option>
+              <option value="O+">O+</option>
+              <option value="A-">A-</option>
+              <option value="A+">A+</option>
+              <option value="B-">B-</option>
+              <option value="B+" selected>B+</option>
+              <option value="AB-">AB-</option>
+              <option value="AB+">AB+</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Units Needed</span>
+            <input id="unitsNeeded" type="number" min="1" max="10" value="2" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Hospital &amp; Area</span>
+          <input id="hospitalArea" type="text" placeholder="e.g., Rajiv Gandhi Govt Hospital, Central" required />
+        </label>
+
+        <div class="row-2">
+          <label class="field">
+            <span>Urgency Window</span>
+            <select id="urgencyLevel">
+              <option value="CRITICAL (Within 2 hrs)">Critical (Within 2 hrs)</option>
+              <option value="URGENT (Today)" selected>Urgent (Today)</option>
+              <option value="PLANNED (Within 24 hrs)">Planned (Within 24 hrs)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Contact / Attender</span>
+            <input id="contactInfo" type="text" placeholder="e.g., Karthik — 98400 12345" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Extra Note (Optional)</span>
+          <input id="extraNote" type="text" placeholder="e.g., Ward 4 / Platelets or Whole blood" />
+        </label>
+
+        <div class="action-row">
+          <button type="submit" class="primary-btn">Generate Dispatch</button>
+          <button type="button" id="clearBtn" class="secondary-btn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="right-stack">
+      <article class="panel slip-panel" aria-label="Generated alert slip">
+        <div class="panel-head">
+          <span id="urgencyBadge" class="badge urgent">URGENT (Today)</span>
+          <div class="btn-group">
+            <button type="button" id="copyBtn" class="ghost-btn">Copy Text</button>
+            <a id="waLink" class="wa-btn" href="#" target="_blank" rel="noopener">WhatsApp</a>
+          </div>
+        </div>
+
+        <pre id="dispatchPreview" class="slip-box"></pre>
+      </article>
+
+      <article class="panel compat-panel" aria-label="Compatible donor groups">
+        <div class="panel-head">
+          <h2>Compatible Red Cell Donors</h2>
+          <span id="targetLabel" class="mono-tag">For B+</span>
+        </div>
+        <div id="compatChips" class="compat-grid"></div>
+        <p id="compatNote" class="compat-note"></p>
+      </article>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
