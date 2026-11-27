@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UrgentRelay — Blood Request Dispatch</title>
+  <title>UrgentRelay — Blood Donor Directory &amp; Emergency Alert</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,94 +12,146 @@
       <span class="pulse-dot" aria-hidden="true"></span>
       <div>
         <h1>UrgentRelay</h1>
-        <p>Emergency Blood Request &amp; Compatibility Dispatch</p>
+        <p>Instant Donor Lookup &amp; Emergency WhatsApp Dispatch</p>
       </div>
     </div>
     <div class="quick-groups" id="quickGroupBar" aria-label="Quick blood group selector"></div>
   </header>
 
   <main class="board-grid">
-    <section class="panel composer-panel" aria-label="Request details">
-      <div class="panel-head">
-        <h2>Request Details</h2>
-        <button type="button" id="sampleBtn" class="ghost-btn">Load Sample</button>
-      </div>
-
-      <form id="relayForm" class="form-stack">
-        <div class="row-2">
-          <label class="field">
-            <span>Patient Blood Group</span>
-            <select id="bloodGroup">
-              <option value="O-">O-</option>
-              <option value="O+">O+</option>
-              <option value="A-">A-</option>
-              <option value="A+">A+</option>
-              <option value="B-">B-</option>
-              <option value="B+" selected>B+</option>
-              <option value="AB-">AB-</option>
-              <option value="AB+">AB+</option>
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Units Needed</span>
-            <input id="unitsNeeded" type="number" min="1" max="10" value="2" required />
-          </label>
+    <section class="left-stack">
+      <article class="panel composer-panel" aria-label="Emergency request builder">
+        <div class="panel-head">
+          <h2>Emergency Request</h2>
+          <button type="button" id="sampleBtn" class="ghost-btn">Load Sample</button>
         </div>
 
-        <label class="field">
-          <span>Hospital &amp; Area</span>
-          <input id="hospitalArea" type="text" placeholder="e.g., Rajiv Gandhi Govt Hospital, Central" required />
-        </label>
+        <form id="relayForm" class="form-stack">
+          <div class="row-2">
+            <label class="field">
+              <span>Blood Group Needed</span>
+              <select id="bloodGroup">
+                <option value="O-">O-</option>
+                <option value="O+">O+</option>
+                <option value="A-">A-</option>
+                <option value="A+">A+</option>
+                <option value="B-">B-</option>
+                <option value="B+" selected>B+</option>
+                <option value="AB-">AB-</option>
+                <option value="AB+">AB+</option>
+              </select>
+            </label>
 
-        <div class="row-2">
+            <label class="field">
+              <span>Units Needed</span>
+              <input id="unitsNeeded" type="number" min="1" max="10" value="2" required />
+            </label>
+          </div>
+
           <label class="field">
-            <span>Urgency Window</span>
-            <select id="urgencyLevel">
-              <option value="CRITICAL (Within 2 hrs)">Critical (Within 2 hrs)</option>
-              <option value="URGENT (Today)" selected>Urgent (Today)</option>
-              <option value="PLANNED (Within 24 hrs)">Planned (Within 24 hrs)</option>
-            </select>
+            <span>Hospital &amp; Area</span>
+            <input id="hospitalArea" type="text" placeholder="e.g., Rajiv Gandhi Govt Hospital, Central" required />
           </label>
 
+          <div class="row-2">
+            <label class="field">
+              <span>Urgency Window</span>
+              <select id="urgencyLevel">
+                <option value="CRITICAL (Within 2 hrs)">Critical (Within 2 hrs)</option>
+                <option value="URGENT (Today)" selected>Urgent (Today)</option>
+                <option value="PLANNED (Within 24 hrs)">Planned (Within 24 hrs)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Attender Contact</span>
+              <input id="contactInfo" type="text" placeholder="e.g., Karthik — 98400 12345" required />
+            </label>
+          </div>
+
           <label class="field">
-            <span>Contact / Attender</span>
-            <input id="contactInfo" type="text" placeholder="e.g., Karthik — 98400 12345" required />
+            <span>Extra Note (Optional)</span>
+            <input id="extraNote" type="text" placeholder="e.g., Ward 4 / Cross-match needed before travel" />
           </label>
+
+          <div class="action-row">
+            <button type="submit" class="primary-btn">Update Alert</button>
+            <button type="button" id="clearBtn" class="secondary-btn">Reset</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="panel add-donor-panel" aria-label="Add a donor">
+        <div class="panel-head">
+          <h2>Add Donor to Directory</h2>
+          <span class="mono-tag">Saved Locally</span>
         </div>
 
-        <label class="field">
-          <span>Extra Note (Optional)</span>
-          <input id="extraNote" type="text" placeholder="e.g., Ward 4 / Platelets or Whole blood" />
-        </label>
+        <form id="addDonorForm" class="form-stack">
+          <div class="row-2">
+            <label class="field">
+              <span>Donor Name</span>
+              <input id="donorName" type="text" placeholder="e.g., Divya S" required />
+            </label>
 
-        <div class="action-row">
-          <button type="submit" class="primary-btn">Generate Dispatch</button>
-          <button type="button" id="clearBtn" class="secondary-btn">Reset</button>
-        </div>
-      </form>
+            <label class="field">
+              <span>Donor Blood Group</span>
+              <select id="donorGroup">
+                <option value="O-">O-</option>
+                <option value="O+">O+</option>
+                <option value="A-">A-</option>
+                <option value="A+">A+</option>
+                <option value="B-">B-</option>
+                <option value="B+">B+</option>
+                <option value="AB-">AB-</option>
+                <option value="AB+">AB+</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="row-2">
+            <label class="field">
+              <span>Phone Number</span>
+              <input id="donorPhone" type="tel" placeholder="e.g., 9840011223" required />
+            </label>
+
+            <label class="field">
+              <span>Area / Locality</span>
+              <input id="donorArea" type="text" placeholder="e.g., Adyar / Guindy" required />
+            </label>
+          </div>
+
+          <button type="submit" class="secondary-btn full-btn">+ Save Donor</button>
+        </form>
+      </article>
     </section>
 
     <section class="right-stack">
-      <article class="panel slip-panel" aria-label="Generated alert slip">
+      <article class="panel slip-panel" aria-label="Instant emergency WhatsApp text">
         <div class="panel-head">
           <span id="urgencyBadge" class="badge urgent">URGENT (Today)</span>
           <div class="btn-group">
-            <button type="button" id="copyBtn" class="ghost-btn">Copy Text</button>
-            <a id="waLink" class="wa-btn" href="#" target="_blank" rel="noopener">WhatsApp</a>
+            <button type="button" id="copyBtn" class="ghost-btn">Copy WhatsApp Text</button>
+            <a id="waLink" class="wa-btn" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
           </div>
         </div>
 
         <pre id="dispatchPreview" class="slip-box"></pre>
       </article>
 
-      <article class="panel compat-panel" aria-label="Compatible donor groups">
+      <article class="panel donors-panel" aria-label="Matching donors list">
         <div class="panel-head">
-          <h2>Compatible Red Cell Donors</h2>
-          <span id="targetLabel" class="mono-tag">For B+</span>
+          <div>
+            <h2>Matching Donors</h2>
+            <p class="sub-hint" id="donorFilterSummary">Showing compatible donors</p>
+          </div>
+          <label class="match-toggle">
+            <input type="checkbox" id="exactOnlyToggle" />
+            <span>Exact group only</span>
+          </label>
         </div>
-        <div id="compatChips" class="compat-grid"></div>
-        <p id="compatNote" class="compat-note"></p>
+
+        <div id="donorList" class="donor-list"></div>
       </article>
     </section>
   </main>
