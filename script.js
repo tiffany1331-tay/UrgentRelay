@@ -1,14 +1,7 @@
 const BLOOD_GROUPS = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
-const STORAGE_KEY = "urgentrelay_donors_v1";
+const STORAGE_KEY = "urgentrelay_india_v1";
 
-const DEFAULT_DONORS = [
-  { id: "d1", name: "Karthik R", group: "O-", phone: "9840111201", area: "Adyar, Chennai" },
-  { id: "d2", name: "Meena Sundaram", group: "B+", phone: "9840111202", area: "Guindy, Chennai" },
-  { id: "d3", name: "Praveen Kumar", group: "O+", phone: "9840111203", area: "T. Nagar, Chennai" },
-  { id: "d4", name: "Ananya V", group: "A+", phone: "9840111204", area: "Velachery, Chennai" },
-  { id: "d5", name: "Suresh Babu", group: "AB+", phone: "9840111205", area: "Anna Nagar, Chennai" },
-  { id: "d6", name: "Deepa Krishnan", group: "B-", phone: "9840111206", area: "Mylapore, Chennai" }
-];
+const DEFAULT_DONORS = [];
 
 const COMPATIBILITY = {
   "O-": { donors: ["O-"], note: "O- patients can receive O- red cells only." },
@@ -37,7 +30,9 @@ const donorNameEl = document.getElementById("donorName");
 const donorGroupEl = document.getElementById("donorGroup");
 const donorPhoneEl = document.getElementById("donorPhone");
 const donorAreaEl = document.getElementById("donorArea");
+const areaFilterInput = document.getElementById("areaFilterInput");
 const exactOnlyToggle = document.getElementById("exactOnlyToggle");
+const resetFilterBtn = document.getElementById("resetFilterBtn");
 const sampleBtn = document.getElementById("sampleBtn");
 const clearBtn = document.getElementById("clearBtn");
 const copyBtn = document.getElementById("copyBtn");
@@ -47,27 +42,36 @@ const dispatchPreview = document.getElementById("dispatchPreview");
 const donorFilterSummary = document.getElementById("donorFilterSummary");
 const donorListEl = document.getElementById("donorList");
 
+let memoryDonors = [...DEFAULT_DONORS];
+
 function loadDonors() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DONORS));
-      return [...DEFAULT_DONORS];
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DONORS));
+      memoryDonors = [...DEFAULT_DONORS];
+      return [...memoryDonors];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...DEFAULT_DONORS];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      memoryDonors = parsed;
+      return [...memoryDonors];
+    }
+    memoryDonors = [];
+    return [];
   } catch {
-    return [...DEFAULT_DONORS];
+    return [...memoryDonors];
   }
 }
 
 let donors = loadDonors();
 
 function saveDonors() {
+  memoryDonors = [...donors];
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(donors));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(donors));
   } catch {
-    // Ignore storage quota errors in restricted modes
+    // Fallback to in-memory list if storage is blocked
   }
 }
 
@@ -78,18 +82,26 @@ function cleanPhone(phone) {
 function toWaPhone(phone) {
   const digits = cleanPhone(phone);
   if (digits.length === 10) return `91${digits}`;
+  if (digits.startsWith("0") && digits.length === 11) return `91${digits.slice(1)}`;
   return digits;
 }
 
 function getMatchingDonors(targetGroup) {
-  const allowedGroups = exactOnlyToggle.checked
+  const isExact = Boolean(exactOnlyToggle && exactOnlyToggle.checked);
+  const areaQuery = areaFilterInput ? areaFilterInput.value.trim().toLowerCase() : "";
+  const allowedGroups = isExact
     ? [targetGroup]
     : (COMPATIBILITY[targetGroup] || COMPATIBILITY["B+"]).donors;
 
-  return donors.filter((d) => allowedGroups.includes(d.group));
+  return donors.filter((d) => {
+    const groupOk = allowedGroups.includes(d.group);
+    const areaOk = !areaQuery || String(d.area || "").toLowerCase().includes(areaQuery);
+    return groupOk && areaOk;
+  });
 }
 
 function buildQuickChips() {
+  if (!quickGroupBar || !bloodGroupEl) return;
   quickGroupBar.innerHTML = "";
   BLOOD_GROUPS.forEach((group) => {
     const btn = document.createElement("button");
@@ -98,7 +110,7 @@ function buildQuickChips() {
     btn.textContent = group;
     btn.addEventListener("click", () => {
       bloodGroupEl.value = group;
-      donorGroupEl.value = group;
+      if (donorGroupEl) donorGroupEl.value = group;
       renderAll();
     });
     quickGroupBar.appendChild(btn);
@@ -112,6 +124,7 @@ function syncActiveChip(selectedGroup) {
 }
 
 function updateBadge(urgencyText) {
+  if (!urgencyBadge) return;
   urgencyBadge.textContent = urgencyText;
   urgencyBadge.className = "badge";
   if (urgencyText.startsWith("CRITICAL")) {
@@ -124,12 +137,12 @@ function updateBadge(urgencyText) {
 }
 
 function buildAlertText(matchedDonors) {
-  const group = bloodGroupEl.value;
-  const units = Math.max(1, Number(unitsNeededEl.value) || 1);
-  const hospital = hospitalAreaEl.value.trim() || "[Hospital & Area]";
-  const urgency = urgencyLevelEl.value;
-  const contact = contactInfoEl.value.trim() || "[Contact Name & Phone]";
-  const note = extraNoteEl.value.trim();
+  const group = bloodGroupEl ? bloodGroupEl.value : "B+";
+  const units = Math.max(1, Number(unitsNeededEl && unitsNeededEl.value) || 1);
+  const hospital = (hospitalAreaEl && hospitalAreaEl.value.trim()) || "[Hospital, City & State]";
+  const urgency = urgencyLevelEl ? urgencyLevelEl.value : "URGENT (Today)";
+  const contact = (contactInfoEl && contactInfoEl.value.trim()) || "[Contact Name & Phone]";
+  const note = extraNoteEl ? extraNoteEl.value.trim() : "";
   const allowedGroups = (COMPATIBILITY[group] || COMPATIBILITY["B+"]).donors.join(", ");
 
   const donorLines = matchedDonors.slice(0, 4).map(
@@ -140,7 +153,7 @@ function buildAlertText(matchedDonors) {
     `BLOOD REQUEST — ${urgency}`,
     `Group Needed: ${group} (${units} ${units === 1 ? "unit" : "units"})`,
     `Compatible Groups: ${allowedGroups}`,
-    `Hospital / Area: ${hospital}`,
+    `Hospital / Location: ${hospital}`,
     `Attender Contact: ${contact}`
   ];
 
@@ -155,23 +168,58 @@ function buildAlertText(matchedDonors) {
   return lines.join("\n");
 }
 
+function copyTextFallback(text, onDone) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(onDone).catch(() => {
+      fallbackExecCopy(text, onDone);
+    });
+  } else {
+    fallbackExecCopy(text, onDone);
+  }
+}
+
+function fallbackExecCopy(text, onDone) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.left = "-9999px";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    document.execCommand("copy");
+  } catch {
+    // Ignore copy error
+  }
+  document.body.removeChild(area);
+  onDone();
+}
+
 function renderDonors(targetGroup, matchedDonors) {
-  donorFilterSummary.textContent = exactOnlyToggle.checked
-    ? `Exact ${targetGroup} donors (${matchedDonors.length})`
-    : `Compatible donors for ${targetGroup} (${matchedDonors.length})`;
+  if (!donorListEl) return;
+
+  const areaQuery = areaFilterInput ? areaFilterInput.value.trim() : "";
+  if (donorFilterSummary) {
+    const baseLabel =
+      exactOnlyToggle && exactOnlyToggle.checked
+        ? `Exact ${targetGroup} donors`
+        : `Compatible donors for ${targetGroup}`;
+    donorFilterSummary.textContent = areaQuery
+      ? `${baseLabel} in "${areaQuery}" (${matchedDonors.length})`
+      : `${baseLabel} across India (${matchedDonors.length})`;
+  }
 
   donorListEl.innerHTML = "";
 
   if (matchedDonors.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "No matching donors in directory yet. Add a donor on the left to save them.";
+    empty.textContent = `No matching donors found for ${targetGroup}. Try "All Cities", uncheck "Exact group only", or add a donor on the left.`;
     donorListEl.appendChild(empty);
     return;
   }
 
-  const hospital = hospitalAreaEl.value.trim() || "needed location";
-  const group = bloodGroupEl.value;
+  const hospital = (hospitalAreaEl && hospitalAreaEl.value.trim()) || "needed location";
 
   matchedDonors.forEach((donor) => {
     const card = document.createElement("div");
@@ -220,7 +268,7 @@ function renderDonors(targetGroup, matchedDonors) {
 
       const waDonor = document.createElement("a");
       waDonor.className = "mini-btn wa";
-      const directMsg = `Hi ${donor.name}, urgent blood need (${group}) at ${hospital}. Are you available to help or connect?`;
+      const directMsg = `Hi ${donor.name}, urgent blood need (${targetGroup}) at ${hospital}. Are you available to help or connect?`;
       waDonor.href = `https://wa.me/${toWaPhone(donor.phone)}?text=${encodeURIComponent(directMsg)}`;
       waDonor.target = "_blank";
       waDonor.rel = "noopener";
@@ -232,17 +280,14 @@ function renderDonors(targetGroup, matchedDonors) {
     copyNumBtn.type = "button";
     copyNumBtn.className = "mini-btn";
     copyNumBtn.textContent = "Copy #";
-    copyNumBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(donor.phone);
+    copyNumBtn.addEventListener("click", () => {
+      copyTextFallback(donor.phone, () => {
         const old = copyNumBtn.textContent;
         copyNumBtn.textContent = "Copied!";
         setTimeout(() => {
           copyNumBtn.textContent = old;
         }, 1200);
-      } catch {
-        copyNumBtn.textContent = donor.phone;
-      }
+      });
     });
     actions.appendChild(copyNumBtn);
 
@@ -263,87 +308,119 @@ function renderDonors(targetGroup, matchedDonors) {
 }
 
 function renderAll() {
-  const group = bloodGroupEl.value;
-  const urgency = urgencyLevelEl.value;
+  const group = bloodGroupEl ? bloodGroupEl.value : "B+";
+  const urgency = urgencyLevelEl ? urgencyLevelEl.value : "URGENT (Today)";
   syncActiveChip(group);
   updateBadge(urgency);
 
   const matched = getMatchingDonors(group);
   const alertText = buildAlertText(matched);
-  dispatchPreview.textContent = alertText;
-  waLink.href = `https://wa.me/?text=${encodeURIComponent(alertText)}`;
+
+  if (dispatchPreview) {
+    dispatchPreview.textContent = alertText;
+  }
+  if (waLink) {
+    waLink.href = `https://wa.me/?text=${encodeURIComponent(alertText)}`;
+  }
 
   renderDonors(group, matched);
 }
 
-relayForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  renderAll();
-});
+if (relayForm) {
+  relayForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    renderAll();
+  });
+}
 
 [bloodGroupEl, unitsNeededEl, hospitalAreaEl, urgencyLevelEl, contactInfoEl, extraNoteEl].forEach((el) => {
+  if (!el) return;
   el.addEventListener("input", renderAll);
   el.addEventListener("change", renderAll);
 });
 
-exactOnlyToggle.addEventListener("change", renderAll);
+if (areaFilterInput) {
+  areaFilterInput.addEventListener("input", renderAll);
+}
 
-addDonorForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const name = donorNameEl.value.trim();
-  const group = donorGroupEl.value;
-  const phone = donorPhoneEl.value.trim();
-  const area = donorAreaEl.value.trim();
+if (exactOnlyToggle) {
+  exactOnlyToggle.addEventListener("change", renderAll);
+}
 
-  if (!name || !phone || !area) return;
-
-  donors.unshift({
-    id: `d_${Date.now()}`,
-    name,
-    group,
-    phone,
-    area
+if (resetFilterBtn) {
+  resetFilterBtn.addEventListener("click", () => {
+    if (areaFilterInput) areaFilterInput.value = "";
+    if (exactOnlyToggle) exactOnlyToggle.checked = false;
+    renderAll();
   });
+}
 
-  saveDonors();
-  addDonorForm.reset();
+if (addDonorForm) {
+  addDonorForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = donorNameEl ? donorNameEl.value.trim() : "";
+    const group = donorGroupEl ? donorGroupEl.value : "B+";
+    const phone = donorPhoneEl ? donorPhoneEl.value.trim() : "";
+    const area = donorAreaEl ? donorAreaEl.value.trim() : "";
+
+    if (!name || !phone || !area) return;
+
+    donors.unshift({
+      id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      group,
+      phone,
+      area
+    });
+
+    saveDonors();
+    addDonorForm.reset();
+    if (donorGroupEl && bloodGroupEl) {
+      donorGroupEl.value = bloodGroupEl.value;
+    }
+    renderAll();
+  });
+}
+
+if (sampleBtn) {
+  sampleBtn.addEventListener("click", () => {
+    if (bloodGroupEl) bloodGroupEl.value = "O-";
+    if (donorGroupEl) donorGroupEl.value = "O-";
+    if (unitsNeededEl) unitsNeededEl.value = "2";
+    if (hospitalAreaEl) hospitalAreaEl.value = "Adyar Cancer & General Care, Chennai, Tamil Nadu";
+    if (urgencyLevelEl) urgencyLevelEl.value = "CRITICAL (Within 2 hrs)";
+    if (contactInfoEl) contactInfoEl.value = "Arun — +91 98401 55678";
+    if (extraNoteEl) extraNoteEl.value = "Emergency room / Confirm with blood bank before travel";
+    renderAll();
+  });
+}
+
+if (clearBtn) {
+  clearBtn.addEventListener("click", () => {
+    if (relayForm) relayForm.reset();
+    if (bloodGroupEl) bloodGroupEl.value = "B+";
+    if (donorGroupEl) donorGroupEl.value = "B+";
+    if (unitsNeededEl) unitsNeededEl.value = "2";
+    if (urgencyLevelEl) urgencyLevelEl.value = "URGENT (Today)";
+    renderAll();
+  });
+}
+
+if (copyBtn) {
+  copyBtn.addEventListener("click", () => {
+    const text = dispatchPreview ? dispatchPreview.textContent : "";
+    copyTextFallback(text, () => {
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => {
+        copyBtn.textContent = prev;
+      }, 1500);
+    });
+  });
+}
+
+if (donorGroupEl && bloodGroupEl) {
   donorGroupEl.value = bloodGroupEl.value;
-  renderAll();
-});
-
-sampleBtn.addEventListener("click", () => {
-  bloodGroupEl.value = "O-";
-  donorGroupEl.value = "O-";
-  unitsNeededEl.value = "2";
-  hospitalAreaEl.value = "Adyar Cancer & General Care, Chennai";
-  urgencyLevelEl.value = "CRITICAL (Within 2 hrs)";
-  contactInfoEl.value = "Arun — +91 98401 55678";
-  extraNoteEl.value = "Emergency room / Confirm with blood bank before travel";
-  renderAll();
-});
-
-clearBtn.addEventListener("click", () => {
-  relayForm.reset();
-  bloodGroupEl.value = "B+";
-  donorGroupEl.value = "B+";
-  unitsNeededEl.value = "2";
-  urgencyLevelEl.value = "URGENT (Today)";
-  renderAll();
-});
-
-copyBtn.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(dispatchPreview.textContent);
-    const prev = copyBtn.textContent;
-    copyBtn.textContent = "Copied!";
-    setTimeout(() => {
-      copyBtn.textContent = prev;
-    }, 1500);
-  } catch {
-    copyBtn.textContent = "Select & Copy";
-  }
-});
-
-donorGroupEl.value = bloodGroupEl.value;
+}
 buildQuickChips();
 renderAll();
